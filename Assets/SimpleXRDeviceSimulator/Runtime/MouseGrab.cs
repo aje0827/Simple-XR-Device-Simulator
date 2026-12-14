@@ -99,6 +99,25 @@ namespace SimpleXRDeviceSimulator
 
         int grabbedAtFrame = -1;
 
+        // The object already let go (it switched itself off when clicked). The toolkit's EndManualInteraction would
+        // throw on the missing selection before it clears its "grip held" flag, leaving the grip down for good,
+        // so clear the flag directly.
+        static readonly System.Reflection.FieldInfo manualFlag = typeof(XRBaseInteractor).GetField(
+            "m_IsPerformingManualInteraction", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        static readonly System.Reflection.FieldInfo manualTarget = typeof(XRBaseInteractor).GetField(
+            "m_ManualInteractionInteractable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        static void ClearManualInteraction(XRBaseInteractor interactor)
+        {
+            if (manualFlag == null)
+            {
+                Debug.LogWarning("[Simple XR Device Simulator] Could not release the grip: this XR Interaction Toolkit version renamed it.");
+                return;
+            }
+            manualFlag.SetValue(interactor, false);
+            manualTarget?.SetValue(interactor, null);
+        }
+
         /// <summary>The trigger grabs, for rigs that grab with the trigger. Lets go with the trigger, not with Command.</summary>
         public void StartFromTrigger()
         {
@@ -126,7 +145,12 @@ namespace SimpleXRDeviceSimulator
             pointer.HoldDistance = 0f;
             XRRayInteractor mouse = pointer.MouseInteractor;
             if (mouse.isPerformingManualInteraction)
-                mouse.EndManualInteraction();
+            {
+                if (mouse.hasSelection)
+                    mouse.EndManualInteraction();
+                else
+                    ClearManualInteraction(mouse);
+            }
             Transform attach = mouse.attachTransform;
             if (attach != null)
                 attach.SetLocalPositionAndRotation(attachStartPosition, attachStartRotation);
