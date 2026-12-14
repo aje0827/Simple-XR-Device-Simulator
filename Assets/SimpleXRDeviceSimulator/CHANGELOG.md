@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.1.1] - 2026-12-14
+
+### Fixed
+- Command on an object that switches itself off when clicked (for example one that starts a step and stops being clickable) no longer leaves the grip held. Before, the next thing the pointer reached was clicked with nothing pressed.
+
 ## [3.1.0] - 2026-11-11
 
 ### Added
