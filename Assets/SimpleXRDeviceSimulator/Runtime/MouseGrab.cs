@@ -64,6 +64,10 @@ namespace SimpleXRDeviceSimulator
                 Start();
             if (EditorControlsInput.CommandReleasedThisFrame && !heldByTrigger)
                 End();
+            else if (Held != null && !heldByTrigger && !EditorControlsInput.CommandHeld)
+                End(); // the Mac can drop Command's key-up; without this the grip stays down
+            if (Held != null && LetGoOnItsOwn())
+                End(); // the object turned itself off on the click; a held grip would select whatever the ray reaches next
 
             // Control while holding: the mouse turns the object instead of moving it. A key, not a click, because a
             // trackpad's two-finger press slips into a scroll, and the scroll scales.
@@ -84,6 +88,16 @@ namespace SimpleXRDeviceSimulator
         }
 
         bool heldByTrigger;
+
+        // True when the grip still counts as down but nothing is held anymore: the object let go on its own
+        // (for example its interactable switched off as soon as it was clicked).
+        bool LetGoOnItsOwn()
+        {
+            XRRayInteractor mouse = pointer.MouseInteractor;
+            return mouse.isPerformingManualInteraction && !mouse.hasSelection && grabbedAtFrame < Time.frameCount;
+        }
+
+        int grabbedAtFrame = -1;
 
         /// <summary>The trigger grabs, for rigs that grab with the trigger. Lets go with the trigger, not with Command.</summary>
         public void StartFromTrigger()
@@ -145,6 +159,7 @@ namespace SimpleXRDeviceSimulator
                 mouse.attachTransform.GetLocalPositionAndRotation(out attachStartPosition, out attachStartRotation);
             mouse.StartManualInteraction(target);
             Held = target;
+            grabbedAtFrame = Time.frameCount;
             owner.LogWorld("Grab " + target.transform.name);
         }
 
